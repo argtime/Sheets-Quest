@@ -3,12 +3,7 @@ import { Upload, Download, Plus, Trash2, FileSpreadsheet, Settings, Image as Ima
 import { processImage, MAX_IMAGE_BYTES, type ProcessedImage } from './utils/pixelProcessor';
 import type { Question, SheetOptions } from './utils/sheetGenerator';
 import { motion, AnimatePresence } from 'motion/react';
-
-declare global {
-  interface Window {
-    dataLayer: Record<string, unknown>[];
-  }
-}
+import { trackEvent } from './utils/analytics';
 
 const MAX_QUESTIONS = 40;
 
@@ -139,6 +134,8 @@ function App() {
       const name = fileName.endsWith('.xlsx') ? fileName : `${fileName}.xlsx`;
       const { generatePixelArtSheet } = await import('./utils/sheetGenerator');
       await generatePixelArtSheet(image, validQuestions, name, { ...options, customInstructions: customInstructions || undefined });
+      // Only count downloads that actually produced a file.
+      trackEvent('sheet_download');
     } catch (error) {
       console.error('Error generating sheet:', error);
       alert('Failed to generate sheet');
@@ -160,8 +157,6 @@ function App() {
     if (!doNotShowGoogleSheetsPrompt()) {
       setShowDownloadPrompt(true);
     }
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: 'sheet_download' });
     await executeDownload();
   };
 
@@ -523,6 +518,45 @@ function App() {
           </div>
         </div>
       </main>
+
+      {/* About — static, crawlable copy that describes the tool for search engines and first-time visitors */}
+      <section aria-labelledby="about-heading" className="max-w-6xl mx-auto w-full px-4 sm:px-6 pb-10">
+        <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-100 text-slate-700 text-sm leading-relaxed space-y-6">
+          <div>
+            <h2 id="about-heading" className="text-xl font-bold text-slate-900 mb-2">
+              Free self-checking pixel art activities for Google Sheets and Excel
+            </h2>
+            <p>
+              Sheets Quest is a free tool for teachers that turns any pixel art image into a mystery picture
+              spreadsheet. You write the questions; students type their answers into the sheet, and every
+              correct answer reveals more of the hidden picture. It works for any subject and grade level,
+              from multiplication facts and vocabulary to science review and test prep.
+            </p>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-3">
+            <div>
+              <h3 className="font-semibold text-slate-900 mb-1">Self-checking</h3>
+              <p>Answers are checked automatically inside the spreadsheet, so students get instant feedback and you skip the grading.</p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-slate-900 mb-1">Works in Google Sheets and Excel</h3>
+              <p>Download an .xlsx file, upload it to Google Drive, and share it through Google Classroom or any learning platform.</p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-slate-900 mb-1">Private by design</h3>
+              <p>Your image, questions, and answers are processed in your browser and never uploaded. No account or sign-up is needed.</p>
+            </div>
+          </div>
+          <div>
+            <h3 className="font-semibold text-slate-900 mb-1">How do I make a pixel art quiz in Google Sheets?</h3>
+            <p>
+              Upload a small pixel art image, type your questions and answers, and click Download. Then open
+              Google Drive, upload the .xlsx file, and open it with Google Sheets. Share it with students as
+              “make a copy” so each student gets their own picture to reveal.
+            </p>
+          </div>
+        </div>
+      </section>
 
       {/* Footer */}
       <footer className="bg-white border-t border-slate-200 py-3">
